@@ -1,0 +1,94 @@
+#!/usr/bin/env python3
+"""
+Universal AI Toolkit v2 — Git Pre-Commit Quality & Design System Gatekeeper
+Enforces zero hex color literals (Color(0x...), Colors.) and checks project profile integrity.
+Standard library ONLY.
+"""
+
+import sys
+import os
+import subprocess
+from pathlib import Path
+
+HOOK_SCRIPT = """#!/usr/bin/env bash
+# Universal AI Toolkit v2 — Pre-Commit Design System & Architecture Gatekeeper
+set -e
+
+# 1. Check project profile integrity if present
+if [ -f "project_profile.yaml" ]; then
+  if command -v toolkit >/dev/null 2>&1; then
+    toolkit check >/dev/null 2>&1 || {
+      echo "❌ [Pre-Commit Gate] project_profile.yaml validation failed! Run 'toolkit check'." >&2
+      exit 1
+    }
+  elif [ -f "./toolkit" ]; then
+    ./toolkit check >/dev/null 2>&1 || {
+      echo "❌ [Pre-Commit Gate] project_profile.yaml validation failed! Run './toolkit check'." >&2
+      exit 1
+    }
+  fi
+fi
+
+# 2. Check staged Dart files for hardcoded hex colors or forbidden raw Colors
+STAGED_DART_FILES=$(git diff --cached --name-only --diff-filter=ACM | grep '^lib/.*\.dart$' || true)
+
+if [ -n "$STAGED_DART_FILES" ]; then
+  VIOLATIONS=0
+  for file in $STAGED_DART_FILES; do
+    if [ -f "$file" ]; then
+      # Exclude the design system token definitions themselves
+      if [[ "$file" =~ app_colors\.dart|theme_data\.dart|color_scheme\.dart ]]; then
+        continue
+      fi
+
+      # Search for Color(0x...) or Colors.<name>
+      MATCHES=$(grep -nE "Color\(0x[0-9a-fA-F]+\)|Colors\.[a-zA-Z]+" "$file" || true)
+      if [ -n "$MATCHES" ]; then
+        echo "❌ [Pre-Commit Gate] Hardcoded Color literal found in $file:" >&2
+        echo "$MATCHES" >&2
+        VIOLATIONS=$((VIOLATIONS + 1))
+      fi
+    fi
+  done
+
+  if [ $VIOLATIONS -gt 0 ]; then
+    echo "" >&2
+    echo "🚫 Commit rejected! Hardcoded colors are prohibited by Universal AI Toolkit v2." >&2
+    echo "💡 Consume colors exclusively from AppColors or Theme.of(context).colorScheme." >&2
+    exit 1
+  fi
+fi
+
+exit 0
+"""
+
+def install_hook():
+    try:
+        git_root = subprocess.run(
+            ["git", "rev-parse", "--show-toplevel"],
+            check=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True
+        ).stdout.strip()
+    except subprocess.CalledProcessError:
+        print("❌ Not a git repository.")
+        sys.exit(1)
+
+    hooks_dir = Path(git_root) / ".git" / "hooks"
+    hooks_dir.mkdir(parents=True, exist_ok=True)
+    pre_commit = hooks_dir / "pre-commit"
+
+    with open(pre_commit, "w", encoding="utf-8") as f:
+        f.write(HOOK_SCRIPT)
+
+    os.chmod(pre_commit, 0o755)
+    print(f"✅ Git pre-commit quality hook installed successfully at: {pre_commit}")
+    print("   Gatekeeper active: Blocks commits containing Color(0x...) or Colors.<name> in lib/.")
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in ["-h", "--help"]:
+        print("Usage: toolkit hooks [install]")
+        sys.exit(0)
+
+    install_hook()

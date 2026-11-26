@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""
+Universal AI Toolkit v2 — Git Worktree Manager
+Enables isolated, concurrent agent feature development using Git Worktrees.
+Standard library ONLY.
+"""
+
+import sys
+import subprocess
+from pathlib import Path
+
+def run_git(args, cwd=None, capture=False):
+    try:
+        res = subprocess.run(
+            ["git"] + args,
+            cwd=cwd,
+            check=True,
+            stdout=subprocess.PIPE if capture else None,
+            stderr=subprocess.PIPE if capture else None,
+            text=True
+        )
+        return res.stdout.strip() if capture else ""
+    except subprocess.CalledProcessError as e:
+        err = e.stderr.strip() if e.stderr else str(e)
+        print(f"❌ Git error: {err}", file=sys.stderr)
+        sys.exit(e.returncode)
+
+def ensure_gitignore():
+    root = Path(run_git(["rev-parse", "--show-toplevel"], capture=True))
+    gitignore = root / ".gitignore"
+    entry = ".worktrees/"
+    if gitignore.exists():
+        content = gitignore.read_text(encoding="utf-8")
+        if entry not in content:
+            with open(gitignore, "a", encoding="utf-8") as f:
+                f.write(f"\n# Agentic Worktrees\n{entry}\n")
+    else:
+        gitignore.write_text(f"# Agentic Worktrees\n{entry}\n", encoding="utf-8")
+
+def worktree_new(feature_name):
+    clean_name = feature_name.strip().replace(" ", "-").lower()
+    branch_name = f"feature/{clean_name}"
+    target_path = Path(".worktrees") / clean_name
+    
+    ensure_gitignore()
+    print(f"🌿 Creating isolated Git Worktree for '{clean_name}'...")
+    run_git(["worktree", "add", "-b", branch_name, str(target_path)])
+    print(f"✅ Worktree ready at: {target_path.resolve()}")
+    print(f"   Branch: {branch_name}")
+    print(f"👉 To switch: cd {target_path}")
+
+def worktree_list():
+    output = run_git(["worktree", "list"], capture=True)
+    print("\n📂 Active Git Worktrees:")
+    print("------------------------------------------------------------")
+    print(output)
+    print("------------------------------------------------------------\n")
+
+def worktree_remove(feature_name, force=False):
+    clean_name = feature_name.strip().replace(" ", "-").lower()
+    target_path = Path(".worktrees") / clean_name
+    if not target_path.exists():
+        print(f"⚠️ Worktree does not exist at: {target_path}")
+        return
+    
+    cmd = ["worktree", "remove", str(target_path)]
+    if force:
+        cmd.append("--force")
+    run_git(cmd)
+    print(f"✅ Removed worktree: {target_path}")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ["-h", "--help"]:
+        print("Usage: toolkit worktree <new|list|remove> [feature_name] [--force]")
+        sys.exit(0)
+
+    action = sys.argv[1].lower()
+    if action in ["new", "create", "add"]:
+        if len(sys.argv) < 3:
+            print("❌ Feature name required. Usage: toolkit worktree new <feature_name>")
+            sys.exit(1)
+        worktree_new(sys.argv[2])
+    elif action in ["list", "ls"]:
+        worktree_list()
+    elif action in ["remove", "rm", "delete"]:
+        if len(sys.argv) < 3:
+            print("❌ Feature name required. Usage: toolkit worktree remove <feature_name>")
+            sys.exit(1)
+        force = "--force" in sys.argv
+        worktree_remove(sys.argv[2], force=force)
+    else:
+        print(f"❌ Unknown worktree action: {action}")
+        sys.exit(1)

@@ -5,7 +5,10 @@
 ---
 
 ## 1. Phase Preflight
-1. Read the current phase block from `ai_specs/features/<feature>/plan.md`.
+1. Read `ai_specs/features/<feature>/plan.md`:
+   - Inspect the `Completed Phases & Contracts Registry` to align with past contracts and decisions.
+   - If deeper architectural context is required, read `spec.md` (or archived checklists in `history.md`).
+   - Read the current active phase block.
 2. Extract the `Load:` tags declared in the phase (e.g. `Load: [ui, state, design-system]`).
 3. Consult `LOADMAP.md` and read **lines 1–60** of each leaf file matching those tags.
 4. Verify that you have NOT loaded untagged rules or indexes.
