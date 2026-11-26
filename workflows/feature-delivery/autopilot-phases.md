@@ -35,7 +35,11 @@ END LOOP
 
 ## 3. Autopilot Exit Gate
 When all phases are marked DONE:
-- Trigger `workflows/feature-delivery/verify-and-pr.md`.
-- Generate/update the Feature README.
-- Update the Project Living README.
-- Print ready-for-review summary.
+1. **Interactive Test Gate:**
+   Proactively ask the developer: *"All phases for this feature are complete! Would you like to run the test suite (`make test` / QA verification) now?"*
+   - If confirmed: execute `make test` (and optional `make qa-feature FEATURE=<feature>`).
+   - If skipped: proceed directly to documentation sync.
+2. Trigger `workflows/feature-delivery/verify-and-pr.md`.
+3. Generate/update the Feature README (`lib/features/<feature>/README.md`).
+4. Run `make pulse` to update `history.md`, `memory.md`, and Living README.
+5. Print ready-for-review summary.
