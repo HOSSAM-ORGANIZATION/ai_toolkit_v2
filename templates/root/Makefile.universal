@@ -23,7 +23,7 @@ TOOLKIT_BIN  := ./$(TOOLKIT_DIR)/bin/toolkit
 CHECK_PROFILE := ./$(TOOLKIT_DIR)/bin/check-profile
 
 .PHONY: run apk aab ipa \
-        get codegen clean analyze format test \
+        get codegen clean analyze format fix test hooks adr worktree \
         qa qa-feature qa-gen qa-status \
         pulse sync-state fonts fonts-setup font-custom \
         deps-sync flavors-setup cloud-setup \
@@ -145,6 +145,24 @@ analyze:
 
 format:
 	dart format lib test
+
+fix:
+	@if [ -x "$(TOOLKIT_BIN)" ]; then $(TOOLKIT_BIN) fix; \
+	else dart fix --apply && dart format lib test; fi
+
+hooks:
+	@if [ -x "$(TOOLKIT_BIN)" ]; then $(TOOLKIT_BIN) hooks install; \
+	else echo "❌ Toolkit hooks runner not found."; fi
+
+adr:
+	@test -n "$(TITLE)" || (echo 'Usage: make adr TITLE="your decision title"' >&2; exit 1)
+	@if [ -x "$(TOOLKIT_BIN)" ]; then $(TOOLKIT_BIN) adr "$(TITLE)"; \
+	else echo "❌ Toolkit adr runner not found."; fi
+
+worktree:
+	@test -n "$(FEATURE)" || (echo 'Usage: make worktree FEATURE="feature_name"' >&2; exit 1)
+	@if [ -x "$(TOOLKIT_BIN)" ]; then $(TOOLKIT_BIN) worktree new "$(FEATURE)"; \
+	else echo "❌ Toolkit worktree runner not found."; fi
 
 test:
 	flutter test
@@ -279,6 +297,10 @@ help:
 	@echo "  make clean      - Clean build caches & iOS pods"
 	@echo "  make analyze    - Run Flutter static analyzer"
 	@echo "  make format     - Format Dart code"
+	@echo "  make fix        - Run automated dart fix & formatting"
+	@echo "  make hooks      - Install Git pre-commit quality gate (zero hex colors)"
+	@echo "  make adr TITLE=\"...\" - Generate Architecture Decision Record"
+	@echo "  make worktree FEATURE=\"...\" - Create isolated Git worktree for feature"
 	@echo "  make test       - Execute test suite"
 	@echo "  make pulse      - Audit project state, rotate plan to history, & sync memory"
 	@echo "  make fonts      - List available bundled fonts"
