@@ -28,7 +28,7 @@ for preset in enterprise_clean_bloc modern_modular_riverpod lean_mvp moltaqa; do
 done
 
 # 2. Check Core Bin Executables
-for b in toolkit check-profile plan-splitter l10n-sync.py toolkit-context.py wizard/init_profile.py scaffolder/add_blueprint.py qa/qa_engine.py deps/sync_packages.py flavors/setup_flavors.py setup/setup_signing.py setup/setup_icons_splash.py setup/setup_permissions.py setup/setup_network.py setup/setup_updater.py setup/setup_cloud.py; do
+for b in toolkit check-profile plan-splitter l10n-sync.py toolkit-context.py wizard/init_profile.py scaffolder/add_blueprint.py qa/qa_engine.py deps/sync_packages.py flavors/setup_flavors.py setup/setup_signing.py setup/setup_icons_splash.py setup/setup_permissions.py setup/setup_network.py setup/setup_updater.py setup/setup_cloud.py git-worktree git-hooks adr; do
   if [ -x "$TOOLKIT_DIR/bin/$b" ]; then
     echo "✅ Executable tool verified: bin/$b"
   else

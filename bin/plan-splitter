@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """
 Universal AI Toolkit v2 — Automatic Plan Splitter
-Enforces strict context budgeting (< 8KB) by rotating completed phases from `plan.md` into `history.md`.
+Enforces strict context budgeting (< 8KB) while preventing agent blindness:
+- Rotates completed phases from `plan.md` into `history.md`.
+- Generates and preserves a compact "Completed Phases & Contracts Registry" in `plan.md`.
 Standard library ONLY.
 """
 
@@ -11,6 +13,79 @@ import re
 from pathlib import Path
 
 MAX_PLAN_BYTES = 8192  # 8 KB strict budget
+
+def extract_phase_summary(phase_text):
+    """
+    Extracts a concise (2-4 lines) architectural summary from a completed phase.
+    Extracts phase title, touched/created artifacts, and key contract decisions.
+    """
+    title_match = re.search(r"##\s+(Phase\s+\d+[^:\n]*:?[^\n]*)", phase_text)
+    phase_title = title_match.group(1).strip() if title_match else "Completed Phase"
+    phase_title = re.sub(r"\(Status:.*?\)", "", phase_title, flags=re.IGNORECASE).strip()
+
+    # Extract Touches / Created files
+    touches = []
+    touches_match = re.search(r"(?i)\bTouches:\s*([^\n]+)", phase_text)
+    if touches_match:
+        touches.append(touches_match.group(1).strip())
+    else:
+        file_paths = re.findall(r"`([a-zA-Z0-9_\-./]+\.(?:dart|yaml|json|arb))`", phase_text)
+        if file_paths:
+            unique_files = list(dict.fromkeys(file_paths))[:4]
+            touches.append(", ".join([f"`{f}`" for f in unique_files]))
+
+    # Extract Decisions / Contract / Rationale
+    decisions = []
+    decision_match = re.search(r"(?i)\b(?:Rationale|Decisions?|Outcome|Contract):\s*([^\n]+)", phase_text)
+    if decision_match:
+        decisions.append(decision_match.group(1).strip())
+    else:
+        checked_items = re.findall(r"-\s*\[x\]\s*([^\n]+)", phase_text)
+        if checked_items:
+            clean_items = [re.sub(r"`", "", item).strip() for item in checked_items[:2]]
+            decisions.extend(clean_items)
+
+    lines = [f"- **{phase_title}** (Done)"]
+    if touches:
+        lines.append(f"  - **Artifacts:** {touches[0]}")
+    if decisions:
+        lines.append(f"  - **Contracts / Decisions:** {'; '.join(decisions[:2])}")
+    
+    return "\n".join(lines)
+
+
+def update_registry_in_header(header, new_summaries):
+    """
+    Updates or inserts the 'Completed Phases & Contracts Registry' block in the header.
+    Prevents duplicate entries for the same phase.
+    """
+    registry_header = "## Completed Phases & Contracts Registry"
+    registry_note = "> ℹ️ Detailed checklists are archived to [history.md](history.md). This compact registry preserves architectural continuity and contract visibility (< 8KB)."
+
+    if registry_header in header:
+        # Split existing header at registry
+        parts = header.split(registry_header, 1)
+        before_registry = parts[0].strip()
+        existing_registry = parts[1].strip()
+
+        # Append new summaries if not already present
+        for summary in new_summaries:
+            first_line = summary.split("\n")[0]
+            if first_line not in existing_registry:
+                existing_registry += "\n" + summary
+        
+        updated_header = f"{before_registry}\n\n{registry_header}\n{existing_registry}"
+    else:
+        summaries_block = "\n".join(new_summaries)
+        updated_header = (
+            f"{header.strip()}\n\n"
+            f"{registry_header}\n"
+            f"{registry_note}\n\n"
+            f"{summaries_block}"
+        )
+
+    return updated_header.strip()
+
 
 def split_plan_file(plan_path):
     path = Path(plan_path).resolve()
@@ -23,10 +98,8 @@ def split_plan_file(plan_path):
 
     file_size = len(content.encode("utf-8"))
     
-    # Check if there are completed phases:
     # Matches patterns like:
-    # ## Phase X: ... (Status: Done | Completed)
-    # or ## Phase X ... with all items checked [x]
+    # ## Phase X: ...
     phase_blocks = re.split(r"(?m)^(?=##\s+Phase\s+\d+)", content)
     
     if len(phase_blocks) <= 1:
@@ -57,6 +130,9 @@ def split_plan_file(plan_path):
             print(f"⚠️ Plan {path} is {file_size} B (> {MAX_PLAN_BYTES} B) but has no completed phases to archive.")
         return False
 
+    # Extract summaries to preserve architectural context
+    phase_summaries = [extract_phase_summary(phase) for phase in completed_phases]
+
     # Write completed phases to history.md
     history_path = path.parent / "history.md"
     history_header = "# Feature Execution History\n\n> Archived completed phases from `plan.md`.\n\n"
@@ -74,18 +150,21 @@ def split_plan_file(plan_path):
             f.write(existing_history + "\n\n")
         f.write("\n\n".join(completed_phases).strip() + "\n")
 
-    # Reconstruct plan.md with active phases only
-    pointer = "> ℹ️ Completed phases have been archived to [history.md](history.md) to preserve AI context budget.\n\n"
-    if "archived to [history.md]" not in header:
-        header = header.strip() + "\n\n" + pointer
+    # Update header with Contracts & Artifacts Registry
+    updated_header = update_registry_in_header(header, phase_summaries)
 
-    new_plan_content = header.strip() + "\n\n" + "\n\n".join(active_phases).strip() + "\n"
+    # Reconstruct plan.md with updated header and active phases only
+    if active_phases:
+        new_plan_content = updated_header + "\n\n" + "\n\n".join(active_phases).strip() + "\n"
+    else:
+        new_plan_content = updated_header + "\n\n> 🎉 All phases for this feature are complete!\n"
     
     with open(path, "w", encoding="utf-8") as f:
         f.write(new_plan_content)
 
     new_size = len(new_plan_content.encode("utf-8"))
-    print(f"✅ Split {path.name}: Moved {len(completed_phases)} completed phase(s) to history.md.")
+    print(f"✅ Split {path.name}: Archived {len(completed_phases)} completed phase(s) to history.md.")
+    print(f"   Preserved Contracts & Artifacts Registry in plan.md.")
     print(f"   Size reduced from {file_size} B to {new_size} B (Budget: {MAX_PLAN_BYTES} B).")
     return True
 

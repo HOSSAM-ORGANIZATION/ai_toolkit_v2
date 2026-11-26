@@ -25,8 +25,9 @@ Read each leaf’s **`## Agent card`** (lines 1–60). Do **not** browse indexes
 | `perf` | 60/120 FPS rendering, memory management, zero leaks | `rules/flutter/ui-performance-and-graphics.md` |
 | `math` | Canvas, CustomPainter, trigonometric transparency | `rules/flutter/ui-performance-and-graphics.md` |
 | `state` | State controller architecture, sealed classes, streams | `rules/dart/presentation-clean-code.md`, `workflows/feature-delivery/screen-states-protocol.md` |
-| `data` | HTTP client calls, inline response parsing, zero prints | `rules/flutter/design-system-enforcement.md` |
+| `data` | HTTP client calls, DTOs, network models, Result<T> | `rules/dart/data-layer-and-network.md` |
 | `domain` | Use cases, entities, business logic immutability | `rules/dart/clean-code-and-patterns.md` |
+| `test` | Hermetic unit, repository, and state transition tests | `rules/dart/testing-standards.md` |
 | `l10n` | Translation keys, directionality, ARB/JSON/Slang | `rules/flutter/design-system-enforcement.md` |
 | `figma` | Figma design analysis, token extraction, RTL | `workflows/product-analysis/design-ingestion.md` |
 | `stitch` | Google Stitch analysis (MCP & Local Folder) | `workflows/product-analysis/design-ingestion.md` |

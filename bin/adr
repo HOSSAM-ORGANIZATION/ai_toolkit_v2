@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""
+Universal AI Toolkit v2 — Architecture Decision Record (ADR) Generator
+Generates lightweight, standardized ADR documents in ai_docs/adr/.
+Standard library ONLY.
+"""
+
+import sys
+import re
+from datetime import datetime
+from pathlib import Path
+
+ADR_TEMPLATE = """# {number}. {title}
+
+Date: {date}
+Status: Proposed <!-- Proposed | Accepted | Deprecated | Superseded -->
+
+---
+
+## 1. Context & Problem Statement
+{context}
+
+---
+
+## 2. Decision Drivers
+- Need for maintainability and consistency.
+- Adherence to project architecture and token budget.
+
+---
+
+## 3. Considered Options
+1. Option 1: {title} (Chosen)
+2. Option 2: Alternative approach
+
+---
+
+## 4. Decision Outcome & Rationale
+Chosen Option: **Option 1**, because it aligns with Universal AI Toolkit v2 standards and Flutter best practices.
+
+### Positive Consequences
+- High cohesion and clear separation of concerns.
+- Easy to test and mock.
+
+### Negative Consequences / Trade-offs
+- Slight initial boilerplate.
+
+---
+
+## 5. Compliance & Verification
+- Validated via `toolkit check` and static analysis (`make analyze`).
+"""
+
+def slugify(text):
+    text = text.lower().strip()
+    text = re.sub(r"[^\w\s-]", "", text)
+    text = re.sub(r"[\s_-]+", "-", text)
+    return text.strip("-")
+
+def create_adr(title_raw):
+    adr_dir = Path("ai_docs") / "adr"
+    adr_dir.mkdir(parents=True, exist_ok=True)
+
+    existing = list(adr_dir.glob("[0-9][0-9][0-9][0-9]-*.md"))
+    numbers = []
+    for f in existing:
+        m = re.match(r"^(\d{4})-", f.name)
+        if m:
+            numbers.append(int(m.group(1)))
+
+    next_num = max(numbers, default=0) + 1
+    num_str = f"{next_num:04d}"
+    slug = slugify(title_raw)
+    file_name = f"{num_str}-{slug}.md"
+    file_path = adr_dir / file_name
+
+    title_clean = title_raw.strip().capitalize()
+    today = datetime.now().strftime("%Y-%m-%d")
+
+    content = ADR_TEMPLATE.format(
+        number=num_str,
+        title=title_clean,
+        date=today,
+        context="Describe the context, user requirement, or technical challenge that led to this decision."
+    )
+
+    with open(file_path, "w", encoding="utf-8") as f:
+        f.write(content)
+
+    print(f"✅ Created Architecture Decision Record (ADR): {file_path}")
+    print(f"👉 Document context and decisions in {file_path}")
+
+if __name__ == "__main__":
+    if len(sys.argv) < 2 or sys.argv[1] in ["-h", "--help"]:
+        print("Usage: toolkit adr <decision-title>")
+        print("Example: toolkit adr \"use sealed classes for auth state\"")
+        sys.exit(0)
+
+    title_arg = " ".join(sys.argv[1:])
+    create_adr(title_arg)
