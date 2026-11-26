@@ -47,3 +47,8 @@
    ```bash
    python3 ai_toolkit/bin/plan-splitter ai_specs/features/<feature>/plan.md
    ```
+6. **Final Phase Completion Gate:**
+   If this was the final phase of the feature in `plan.md`:
+   - Proactively prompt the developer: *"All phases for this feature are complete! Would you like to run the test suite (`make test` / QA verification) now?"*
+   - If confirmed: execute `make test` (and optional `make qa-feature FEATURE=<feature>`).
+   - If skipped: proceed directly to [`workflows/feature-delivery/verify-and-pr.md`](verify-and-pr.md) for living documentation sync and PR preparation.
