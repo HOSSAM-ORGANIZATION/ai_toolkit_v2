@@ -50,8 +50,11 @@
    ```bash
    python3 ai_toolkit/bin/plan-splitter ai_specs/features/<feature>/plan.md
    ```
-6. **Final Phase Completion Gate:**
+6. **Final Phase Completion Gate (PR-Independent README Sync):**
    If this was the final phase of the feature in `plan.md`:
-   - Proactively prompt the developer: *"All phases for this feature are complete! Would you like to run the test suite (`make test` / QA verification) now?"*
-   - If confirmed: execute `make test` (and optional `make qa-feature FEATURE=<feature>`).
-   - If skipped: proceed directly to [`workflows/feature-delivery/verify-and-pr.md`](verify-and-pr.md) for living documentation sync and PR preparation.
+   - **Always update Living Documentation (even without a PR):**
+     1. Generate/update the Feature README (`lib/features/<feature>/README.md`) using `templates/specs/feature-readme.template.md`.
+     2. Run `make pulse` (or `python3 ai_toolkit/bin/sync/project_pulse.py`) and ensure the feature's row in root `README.md` is updated (`✅ Done`).
+   - Proactively prompt the developer: *"All phases for this feature are complete and README has been updated! Would you like to run the test suite (`make test` / Maestro QA verification) now?"*
+   - If confirmed: execute `make test` (and optional `make qa-feature FEATURE=<feature>`). When Maestro QA passes, re-sync `README.md` / Feature README via `make pulse`.
+   - If creating a PR: proceed to [`workflows/feature-delivery/verify-and-pr.md`](verify-and-pr.md). Otherwise, documentation is already synced.

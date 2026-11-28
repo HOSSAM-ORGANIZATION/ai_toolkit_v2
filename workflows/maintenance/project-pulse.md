@@ -10,10 +10,11 @@
 
 Execute this workflow whenever any of the following triggers occur:
 1. **End of a Working Session:** Before concluding an agent conversation or handoff.
-2. **Phase Completion:** Immediately after completing a phase in [`workflows/feature-delivery/implement-phase.md`](../feature-delivery/implement-phase.md) to rotate completed items into `history.md`.
-3. **Design / Font Ingestion:** After changing tokens, fonts, or themes via [`workflows/product-analysis/design-ingestion.md`](../product-analysis/design-ingestion.md).
-4. **Pre-PR / Pre-Commit:** Before running [`workflows/feature-delivery/verify-and-pr.md`](../feature-delivery/verify-and-pr.md).
-5. **Session Resume:** At session start if `git status` indicates unrecorded external modifications.
+2. **Phase Completion & Final Feature Phase:** Immediately after completing a phase in [`workflows/feature-delivery/implement-phase.md`](../feature-delivery/implement-phase.md) to rotate completed items into `history.md`, and always after the final phase of a feature to update `README.md` (even without a PR).
+3. **Post-Maestro QA Pass:** Automatically after Maestro QA passes in [`workflows/qa-verification/autonomous-qa-loop.md`](../qa-verification/autonomous-qa-loop.md) to keep `README.md` and `ai_docs/memory.md` up to date regardless of PR usage.
+4. **Design / Font Ingestion:** After changing tokens, fonts, or themes via [`workflows/product-analysis/design-ingestion.md`](../product-analysis/design-ingestion.md).
+5. **Pre-PR / Pre-Commit:** Before running [`workflows/feature-delivery/verify-and-pr.md`](../feature-delivery/verify-and-pr.md).
+6. **Session Resume:** At session start if `git status` indicates unrecorded external modifications.
 
 ---
 

@@ -35,11 +35,12 @@ END LOOP
 
 ## 3. Autopilot Exit Gate
 When all phases are marked DONE:
-1. **Interactive Test Gate:**
-   Proactively ask the developer: *"All phases for this feature are complete! Would you like to run the test suite (`make test` / QA verification) now?"*
-   - If confirmed: execute `make test` (and optional `make qa-feature FEATURE=<feature>`).
-   - If skipped: proceed directly to documentation sync.
-2. Trigger `workflows/feature-delivery/verify-and-pr.md`.
-3. Generate/update the Feature README (`lib/features/<feature>/README.md`).
-4. Run `make pulse` to update `history.md`, `memory.md`, and Living README.
-5. Print ready-for-review summary.
+1. **Mandatory README & Living Docs Sync (PR-Independent):**
+   - Generate/update the Feature README (`lib/features/<feature>/README.md`) using `templates/specs/feature-readme.template.md`.
+   - Run `make pulse` to update `history.md`, `ai_docs/memory.md`, and root Living `README.md`.
+2. **Interactive Test & Maestro QA Gate:**
+   Proactively ask the developer: *"All phases for this feature are complete and README has been updated! Would you like to run the test suite (`make test` / Maestro QA verification) now?"*
+   - If confirmed: execute `make test` (and optional `make qa-feature FEATURE=<feature>`). When Maestro QA passes, re-sync `README.md` / Feature README via `make pulse`.
+   - If skipped: documentation is already synced.
+3. **Optional PR Gate:** If the developer wants to prepare a commit/PR, trigger `workflows/feature-delivery/verify-and-pr.md`.
+4. Print ready-for-review summary.

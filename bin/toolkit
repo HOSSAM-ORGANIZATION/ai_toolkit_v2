@@ -29,6 +29,7 @@ Core Commands:
   l10n <SUBCOMMAND>                    Sync and update ARB / JSON / Slang translations
   fonts [options]                      Setup, match, or provision fonts (cairo, inter, custom)
   pulse / sync-state                   Audit features, rotate plan to history, and sync living memory
+  sync-docs                            Catch-up sync for all living docs (READMEs, memory, plans, indexes)
   qa <run|gen|status> [FEATURE]        Autonomous QA, Maestro flows & UI verification
   worktree <new|list|remove> <NAME>    Manage isolated feature git worktrees
   hooks [install]                      Install pre-commit quality gate (blocks raw hex colors)
@@ -126,6 +127,9 @@ case "$cmd" in
     ;;
   pulse|sync-state)
     python3 "$TOOLKIT_DIR/bin/sync/project_pulse.py" "$@"
+    ;;
+  sync-docs)
+    python3 "$TOOLKIT_DIR/bin/sync/sync_all_docs.py" "$@"
     ;;
   qa)
     python3 "$TOOLKIT_DIR/bin/qa/qa_engine.py" "$@"
