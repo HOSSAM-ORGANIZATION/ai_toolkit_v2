@@ -29,6 +29,7 @@ Read each leaf’s **`## Agent card`** (lines 1–60). Do **not** browse indexes
 | `domain` | Use cases, entities, business logic immutability | `rules/dart/clean-code-and-patterns.md` |
 | `test` | Hermetic unit, repository, and state transition tests | `rules/dart/testing-standards.md` |
 | `l10n` | Translation keys, directionality, ARB/JSON/Slang | `rules/flutter/design-system-enforcement.md` |
+| `brd` | Business requirements, domain glossary, roles matrix, acceptance criteria | `workflows/product-analysis/brd-analysis.md` |
 | `figma` | Figma design analysis, token extraction, RTL | `workflows/product-analysis/design-ingestion.md` |
 | `stitch` | Google Stitch analysis (MCP & Local Folder) | `workflows/product-analysis/design-ingestion.md` |
 | `qa` | Autonomous Maestro flows, screen state & overflow verification | `workflows/qa-verification/autonomous-qa-loop.md` |
