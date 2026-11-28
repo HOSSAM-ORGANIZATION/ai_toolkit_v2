@@ -22,6 +22,7 @@ Before taking any action in this repository, follow this exact sequence:
 | :--- | :--- |
 | **Session Start / Resume** | [`workflows/session/bootstrap-session.md`](workflows/session/bootstrap-session.md) |
 | **Project Pulse & Living Memory Sync** | [`workflows/maintenance/project-pulse.md`](workflows/maintenance/project-pulse.md) |
+| **Sync All Living Docs (Catch-Up)** | [`workflows/maintenance/sync-all-docs.md`](workflows/maintenance/sync-all-docs.md) |
 | **Initialize / Repair Project Profile** | [`bin/wizard/init_profile.py`](bin/wizard/init_profile.py) |
 | **Analyze BRD / PRD & Business Rules** | [`workflows/product-analysis/brd-analysis.md`](workflows/product-analysis/brd-analysis.md) |
 | **Analyze Design & Navigation (Figma / Stitch)** | [`workflows/product-analysis/design-analysis.md`](workflows/product-analysis/design-analysis.md) |

@@ -355,11 +355,19 @@ def cmd_run(args, project_root, toolkit_dir):
     else:
         summary_card += f"""
 ✅ All assertions and layout constraints passed successfully!
-Ready for Verify & PR Gate.
+📖 Syncing Living README & Memory (PR-independent)...
 ======================================================================
 """
 
     print(summary_card)
+
+    if is_success:
+        pulse_script = toolkit_dir / "bin" / "sync" / "project_pulse.py"
+        if pulse_script.exists():
+            subprocess.run(
+                [sys.executable, str(pulse_script), "--target", str(project_root)],
+                check=False,
+            )
 
     # Save latest report JSON
     report_json = {

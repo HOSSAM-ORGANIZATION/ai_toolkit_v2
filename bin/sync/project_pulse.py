@@ -161,7 +161,7 @@ def scan_features_and_history(project_root: Path):
         has_history = history_file.exists() and len(history_file.read_text(encoding="utf-8").strip()) > 50
 
         status = "In Progress"
-        if plan_stat and plan_stat["remaining"] == 0 and plan_stat["completed"] > 0:
+        if plan_stat and plan_stat["remaining"] == 0 and (plan_stat["completed"] > 0 or has_history):
             status = "Completed"
         elif not plan_file.exists() and has_code:
             status = "Implemented (No Plan)"
@@ -174,6 +174,7 @@ def scan_features_and_history(project_root: Path):
             "has_plan": plan_file.exists(),
             "has_history": has_history,
             "has_code": has_code,
+            "has_readme": (lib_dir / "README.md").exists(),
             "plan_stat": plan_stat,
         })
 
@@ -238,7 +239,38 @@ def update_living_readme(project_root: Path, features: list, fonts: list):
     content = readme_path.read_text(encoding="utf-8")
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Update or append Feature Inventory section
+    # 1. Support template format: ## 3. Features Catalog & Status (or ## Features Catalog & Status)
+    catalog_match = re.search(r"^(##\s+(?:\d+\.\s+)?Features Catalog & Status)\b", content, re.MULTILINE)
+    if catalog_match:
+        heading = catalog_match.group(1)
+        rows = [
+            f"> 🔄 Last synchronized on {timestamp} — **{len(features)} Feature(s)**\n",
+            "| Feature | Directory | Status | Spec / Plan | Feature README |",
+            "| :--- | :--- | :---: | :---: | :---: |",
+        ]
+        status_map = {
+            "Completed": "✅ Done",
+            "In Progress": "🚧 In Progress",
+            "Implemented (No Plan)": "✅ Implemented",
+            "Planned (No Code)": "📋 Planned",
+        }
+        for f in features:
+            name = f["name"]
+            badge = status_map.get(f["status"], f["status"])
+            plan_link = f"[Plan](ai_specs/features/{name}/plan.md)" if f["has_plan"] else (
+                f"[History](ai_specs/features/{name}/history.md)" if f["has_history"] else "—"
+            )
+            readme_link = f"[README](lib/features/{name}/README.md)" if f.get("has_readme") else "—"
+            rows.append(f"| `{name}` | `lib/features/{name}` | {badge} | {plan_link} | {readme_link} |")
+
+        catalog_body = "\n".join(rows) + "\n"
+        pattern = re.escape(heading) + r"[\s\S]*?(?=\n## |\Z)"
+        content = re.sub(pattern, f"{heading}\n\n{catalog_body}", content, count=1)
+        readme_path.write_text(content, encoding="utf-8")
+        print("  📖 Updated README.md Features Catalog & Status")
+        return
+
+    # 2. Support legacy format: ## Features & Architecture Status
     feat_summary = f"> 🔄 Last synchronized on {timestamp} — **{len(features)} Active Feature(s)**\n\n"
     feat_summary += "| Feature | Current State |\n| :--- | :--- |\n"
     for f in features:
@@ -248,7 +280,7 @@ def update_living_readme(project_root: Path, features: list, fonts: list):
         pattern = r"## Features & Architecture Status[\s\S]*?(?=\n## |\Z)"
         content = re.sub(pattern, f"## Features & Architecture Status\n\n{feat_summary}", content)
         readme_path.write_text(content, encoding="utf-8")
-        print(f"  📖 Updated README.md Features Status")
+        print("  📖 Updated README.md Features Status")
 
 def run_pulse(target_dir: Path):
     project_root = resolve_project_root(target_dir)

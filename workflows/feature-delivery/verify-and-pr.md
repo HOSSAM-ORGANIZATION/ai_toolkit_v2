@@ -29,6 +29,8 @@ make qa-feature FEATURE=<feature>
 ---
 
 ## 2. Living Documentation Synchronization
+> [!NOTE]
+> Feature README and Living `README.md` are already updated automatically after the final feature phase and after Maestro QA passes. This step ensures they remain in sync before creating a PR.
 
 ### A. Generate / Update Feature README (`lib/features/<feature>/README.md`)
 Using `templates/specs/feature-readme.template.md`:

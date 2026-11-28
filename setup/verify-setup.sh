@@ -92,6 +92,7 @@ for wf in session/bootstrap-session.md \
           product-analysis/design-ingestion.md \
           qa-verification/autonomous-qa-loop.md \
           maintenance/collaborative-problem-solving.md \
+          maintenance/sync-all-docs.md \
           maintenance/bugfix.md; do
   if [ -f "$TOOLKIT_DIR/workflows/$wf" ]; then
     echo "✅ Workflow verified: workflows/$wf"

@@ -24,7 +24,7 @@ Follow this sequence for every completed feature:
           ▼
 2. Execute QA Suite: `toolkit qa run <feature>`
           │
-          ├───► ✅ ALL PASSED ──► Proceed to `verify-and-pr.md`
+          ├───► ✅ ALL PASSED ──► Sync README (`make pulse` + Feature README) ──► Optional `verify-and-pr.md`
           │
           └───► ❌ FAILED ──► Read Lean QA Summary Card
                                     │
@@ -80,11 +80,14 @@ Apply targeted repairs based on the failure category:
    - Install `chaos_interceptor` blueprint (`toolkit add chaos_interceptor`).
    - Ensure the UI handles empty collections (`[]`) without throwing `RangeError`.
 
-### Step 5: Living Memory Synchronization
+### Step 5: Living Memory & README Synchronization (Post-Maestro)
 Whenever a real layout bug or gotcha is resolved, append an entry to `ai_docs/memory.md`:
 ```markdown
 - **[UI Layout]**: Feature `<feature>` caused a RenderFlex overflow of 18px in landscape mode due to fixed height on header. Resolved with `LayoutBuilder` and `Flexible`.
 ```
+And **every time Maestro QA passes** (even if you are not creating a PR):
+1. Update `lib/features/<feature>/README.md` if QA revealed or verified new screen states, flows, or dependencies.
+2. Run `make pulse` (or `toolkit pulse`) so root `README.md` and `ai_docs/memory.md` are always synchronized with the verified feature state (`toolkit qa run` also triggers pulse sync automatically on pass).
 
 ---
 
