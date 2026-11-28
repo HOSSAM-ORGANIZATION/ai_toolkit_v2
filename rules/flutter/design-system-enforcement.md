@@ -9,12 +9,14 @@
 - Consume spacing and padding exclusively through `Dimensions` or `AppSpacing` tokens.
 - Use project-standard shared UI wrappers (`AppButton`, `AppImage`, `AppTextField`, `AppBackButton`) documented in `ai_docs/conventions.md`.
 - Ensure all directional layouts use semantic Directional APIs (`PaddingDirectional`, `AlignmentDirectional`).
+- When configuring non-English or RTL locales (e.g. Arabic `ar`), ensure `flutter_localizations: {sdk: flutter}` is registered in `pubspec.yaml` and `MaterialApp` explicitly configures `GlobalMaterialLocalizations.delegate`, `GlobalWidgetsLocalizations.delegate`, and `GlobalCupertinoLocalizations.delegate` in `localizationsDelegates` to prevent missing `MaterialLocalizations` runtime crashes.
 
 ### Must not
 - Hardcode literal hex colors (e.g. `Color(0xFF...)`, `Colors.blue`) in screens or widgets.
 - Use arbitrary font sizes or ad-hoc weights (`TextStyle(fontSize: 15.3)`).
 - Interleave magic numbers in padding or margins (`EdgeInsets.all(13)`).
 - Reinvent custom buttons or raw `Image.network` / `SvgPicture` widgets outside the designated shared wrappers.
+- Declare non-English or RTL locales in `MaterialApp` without configuring `localizationsDelegates` (`GlobalMaterialLocalizations.delegate`, `GlobalWidgetsLocalizations.delegate`, `GlobalCupertinoLocalizations.delegate`).
 
 ### When to load the rest
 - Only when extending the core Design System token classes or building new token wrappers.

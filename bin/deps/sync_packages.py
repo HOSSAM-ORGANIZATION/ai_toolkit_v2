@@ -78,10 +78,14 @@ def load_simple_profile(profile_path):
                 k = m.group(1)
                 v = m.group(2).strip().strip("'\"")
                 data[k] = v
-            # check localization engine
+            # check localization engine and directional settings
             if "engine:" in line:
                 eng = line.split("engine:")[1].strip().strip("'\"")
                 data["localization_engine"] = eng
+            if "default_locale:" in line:
+                data["default_locale"] = line.split("default_locale:")[1].strip().strip("'\"")
+            if "directionality:" in line:
+                data["directionality"] = line.split("directionality:")[1].strip().strip("'\"")
     return data
 
 def parse_existing_pubspec(pubspec_path):
@@ -168,6 +172,15 @@ def sync_packages(target_dir=".", dry_run=False):
     needed_deps = [p for p in target_deps if p not in existing_deps]
     needed_dev_deps = [p for p in target_dev_deps if p not in existing_dev_deps and p not in existing_deps]
 
+    # Localization & SDK packages check
+    loc_engine = profile.get("localization_engine", "arb_gen_l10n")
+    needs_flutter_localizations = (
+        loc_engine in ["arb_gen_l10n", "easy_localization_json", "slang"] or
+        profile.get("directionality") in ["rtl_first", "bi_directional"] or
+        "ar" in profile.get("default_locale", "")
+    )
+    needs_sdk_localizations = needs_flutter_localizations and ("flutter_localizations" not in existing_deps)
+
     print("\n" + "📦"*35)
     print("  UNIVERSAL AI TOOLKIT v2 — SMART PACKAGE SYNC")
     print("📦"*35)
@@ -177,15 +190,21 @@ def sync_packages(target_dir=".", dry_run=False):
     print(f"🌐 Network Client: {profile.get('network_client', 'unknown')}")
     print(f"💉 Dependency Injection: {profile.get('dependency_injection', 'unknown')}")
     print(f"🧭 Navigation: {profile.get('navigation', 'unknown')}")
+    print(f"🌍 Localization Engine: {loc_engine}")
 
-    if not needed_deps and not needed_dev_deps:
+    if not needed_deps and not needed_dev_deps and not needs_sdk_localizations:
         print("\n✅ All required packages are already installed in pubspec.yaml!")
         print("="*70 + "\n")
         return True
 
-    print(f"\n📥 Required Dependencies to add ({len(needed_deps)}):")
+    print(f"\n📥 Required Dependencies to add ({len(needed_deps) + (1 if needs_sdk_localizations else 0)}):")
+    if needs_sdk_localizations:
+        print("   • flutter_localizations (SDK: flutter)")
     for p in sorted(needed_deps):
-        print(f"   • {p}")
+        if p == "intl":
+            print("   • intl (^0.20.2 compatible with Flutter SDK)")
+        else:
+            print(f"   • {p}")
 
     print(f"\n🛠️ Required Dev Dependencies to add ({len(needed_dev_deps)}):")
     for p in sorted(needed_dev_deps):
@@ -200,19 +219,41 @@ def sync_packages(target_dir=".", dry_run=False):
     if flutter_bin:
         print("\n🚀 Resolving latest compatible versions via Flutter CLI...")
         success = True
-        if needed_deps:
-            cmd = ["flutter", "pub", "add"] + needed_deps
+
+        # 1. Add SDK dependencies (flutter_localizations)
+        if needs_sdk_localizations:
+            cmd = ["flutter", "pub", "add", "flutter_localizations", "--sdk=flutter"]
             print(f"👉 Running: {' '.join(cmd)}")
             res = subprocess.run(cmd, cwd=target_path)
             if res.returncode != 0:
                 success = False
 
+        # 2. Add regular pub dependencies
+        if needed_deps:
+            # Pin intl to ^0.20.2 to avoid Flutter 3.27+ SDK flutter_localizations conflict
+            cli_deps = []
+            for p in needed_deps:
+                if p == "intl":
+                    cli_deps.append("intl:^0.20.2")
+                else:
+                    cli_deps.append(p)
+            cmd = ["flutter", "pub", "add"] + cli_deps
+            print(f"👉 Running: {' '.join(cmd)}")
+            res = subprocess.run(cmd, cwd=target_path)
+            if res.returncode != 0:
+                success = False
+
+        # 3. Add dev dependencies
         if needed_dev_deps:
             cmd = ["flutter", "pub", "add", "-d"] + needed_dev_deps
             print(f"👉 Running: {' '.join(cmd)}")
             res = subprocess.run(cmd, cwd=target_path)
             if res.returncode != 0:
                 success = False
+
+        # 4. If arb_gen_l10n, ensure generate: true and l10n.yaml exist
+        if loc_engine == "arb_gen_l10n":
+            _ensure_l10n_scaffolding(target_path, pubspec_path)
 
         if success:
             print("\n🎉 Packages synchronized and resolved successfully at their latest compatible versions!")
@@ -226,9 +267,14 @@ def sync_packages(target_dir=".", dry_run=False):
         resolved_deps = {}
         resolved_dev = {}
         for p in needed_deps:
-            v = fetch_latest_pub_version(p)
-            resolved_deps[p] = f"^{v}" if v else "any"
-            print(f"   • {p}: {resolved_deps[p]}")
+            if p == "intl":
+                # Flutter 3.27+ SDK pins intl 0.20.2; avoid breaking version conflicts
+                resolved_deps[p] = "^0.20.2"
+                print(f"   • {p}: ^0.20.2 (pinned for SDK compatibility)")
+            else:
+                v = fetch_latest_pub_version(p)
+                resolved_deps[p] = f"^{v}" if v else "any"
+                print(f"   • {p}: {resolved_deps[p]}")
 
         for p in needed_dev_deps:
             v = fetch_latest_pub_version(p)
@@ -238,6 +284,10 @@ def sync_packages(target_dir=".", dry_run=False):
         # Inject into pubspec.yaml
         with open(pubspec_path, "r", encoding="utf-8") as f:
             content = f.read()
+
+        if needs_sdk_localizations and "flutter_localizations:" not in content:
+            sdk_block = "  flutter_localizations:\n    sdk: flutter\n"
+            content = re.sub(r"(dependencies:\s*\n)", r"\1" + sdk_block, content, count=1)
 
         if resolved_deps:
             deps_block = "\n".join([f"  {k}: {v}" for k, v in resolved_deps.items()])
@@ -250,9 +300,42 @@ def sync_packages(target_dir=".", dry_run=False):
         with open(pubspec_path, "w", encoding="utf-8") as f:
             f.write(content)
 
+        if loc_engine == "arb_gen_l10n":
+            _ensure_l10n_scaffolding(target_path, pubspec_path)
+
         print(f"\n🎉 Successfully added packages directly to {pubspec_path}!")
         print("💡 Run 'flutter pub get' once Flutter is available.")
         print("="*70 + "\n")
+        return True
+
+def _ensure_l10n_scaffolding(target_path, pubspec_path):
+    """Ensures generate: true in pubspec.yaml and creates l10n.yaml if missing."""
+    try:
+        with open(pubspec_path, "r", encoding="utf-8") as f:
+            content = f.read()
+
+        if "generate: true" not in content:
+            if "flutter:" in content:
+                content = re.sub(r"(flutter:\s*\n)", r"\1  generate: true\n", content, count=1)
+                with open(pubspec_path, "w", encoding="utf-8") as f:
+                    f.write(content)
+                print("   ✅ Injected 'generate: true' under flutter: in pubspec.yaml")
+
+        l10n_yaml = target_path / "l10n.yaml"
+        if not l10n_yaml.exists():
+            l10n_content = (
+                "arb-dir: lib/core/localization/l10n\n"
+                "template-arb-file: app_en.arb\n"
+                "output-localization-file: app_localizations.dart\n"
+            )
+            with open(l10n_yaml, "w", encoding="utf-8") as f:
+                f.write(l10n_content)
+            print("   ✅ Created standard l10n.yaml configuration")
+
+        arb_dir = target_path / "lib" / "core" / "localization" / "l10n"
+        arb_dir.mkdir(parents=True, exist_ok=True)
+    except Exception as e:
+        print(f"   ⚠️ Could not finalize l10n scaffolding: {e}")
         return True
 
 if __name__ == "__main__":
