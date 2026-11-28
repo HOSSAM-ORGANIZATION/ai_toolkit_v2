@@ -11,6 +11,20 @@
   - Never hardcode physical alignment (`TextAlign.right`, `EdgeInsets.only(left/right)`) for layout direction.
   - Always use directional primitives: `TextAlign.start`, `AlignmentDirectional`, `EdgeInsetsDirectional`, `PositionedDirectional`.
   - Directional icons (arrows, chevrons) must mirror automatically or set `matchTextDirection: true`.
+- **MaterialApp Localization Setup Mandate:**
+  - When non-English or RTL locales (such as Arabic `ar`) are declared in `supportedLocales`, you MUST register `flutter_localizations: {sdk: flutter}` in `pubspec.yaml` and provide standard localization delegates in `MaterialApp`:
+    ```dart
+    localizationsDelegates: const [
+      GlobalMaterialLocalizations.delegate,
+      GlobalWidgetsLocalizations.delegate,
+      GlobalCupertinoLocalizations.delegate,
+    ],
+    supportedLocales: const [
+      Locale('ar'),
+      Locale('en'),
+    ],
+    ```
+  - Omitting `localizationsDelegates` causes runtime fatal crashes on RTL / non-English locales (`No MaterialLocalizations found` on standard widgets like `BottomNavigationBar`, `Scaffold`, `TextField`).
 
 ## 2. Design System Tokens & Shared UI Wrappers
 All presentation code must strictly consume the project design system. Hardcoded color hexes, magic text sizes, and arbitrary padding literals are prohibited.
