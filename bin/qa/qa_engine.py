@@ -33,6 +33,7 @@ def load_simple_yaml(file_path):
         lines = f.readlines()
     
     current_section = None
+    current_sub_section = None
     for raw_line in lines:
         line = raw_line.rstrip()
         if not line or line.strip().startswith("#"):
@@ -44,6 +45,7 @@ def load_simple_yaml(file_path):
             key = top_match.group(1)
             val = top_match.group(2).strip().strip("'\"")
             current_section = key
+            current_sub_section = None
             if val != "":
                 data[key] = val
             else:
@@ -55,17 +57,26 @@ def load_simple_yaml(file_path):
         if nested_match and current_section:
             k = nested_match.group(1)
             v = nested_match.group(2).strip().strip("'\"")
+            current_sub_section = k
             if isinstance(data.get(current_section), dict):
-                data[current_section][k] = v
+                if v != "":
+                    data[current_section][k] = v
+                else:
+                    data[current_section][k] = []
             continue
 
         # Check list item
         list_match = re.match(r"^\s+-\s+(.*)", line)
         if list_match and current_section:
             item = list_match.group(1).strip().strip("'\"")
-            if not isinstance(data.get(current_section), list):
-                data[current_section] = []
-            data[current_section].append(item)
+            if isinstance(data.get(current_section), dict) and current_sub_section:
+                if not isinstance(data[current_section].get(current_sub_section), list):
+                    data[current_section][current_sub_section] = []
+                data[current_section][current_sub_section].append(item)
+            else:
+                if not isinstance(data.get(current_section), list):
+                    data[current_section] = []
+                data[current_section].append(item)
 
     return data
 

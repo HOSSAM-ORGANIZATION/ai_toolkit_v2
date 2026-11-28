@@ -7,6 +7,7 @@ Standard library ONLY.
 
 import sys
 import os
+import re
 import json
 import argparse
 import subprocess
@@ -40,14 +41,58 @@ def add_arb_key(arb_dir, key, en_text, ar_text, run_gen=True):
     print(f"✅ Added '{key}': '{ar_text}' -> {ar_file.name}")
 
     if run_gen:
+        _check_and_fix_l10n_prerequisites(Path("."))
         print("⚙️ Running flutter gen-l10n...")
         try:
             subprocess.run(["flutter", "gen-l10n"], check=True)
             print("🎉 flutter gen-l10n completed successfully!")
+            print("💡 Reminder: Ensure MaterialApp configures GlobalMaterialLocalizations.delegate, GlobalWidgetsLocalizations.delegate, and GlobalCupertinoLocalizations.delegate in localizationsDelegates to avoid runtime crashes.")
         except Exception as e:
             print(f"⚠️ flutter gen-l10n failed or not installed in PATH: {e}")
 
     return True
+
+def _check_and_fix_l10n_prerequisites(project_root):
+    pubspec_path = project_root / "pubspec.yaml"
+    if not pubspec_path.exists():
+        return
+
+    with open(pubspec_path, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    changed = False
+    # Ensure flutter_localizations is present
+    if "flutter_localizations:" not in content:
+        print("⚠️ Missing 'flutter_localizations' SDK package in pubspec.yaml. Adding...")
+        try:
+            subprocess.run(["flutter", "pub", "add", "flutter_localizations", "--sdk=flutter"], check=True)
+            print("✅ Added flutter_localizations to pubspec.yaml")
+        except Exception:
+            # Fallback inject into dependencies
+            content = re.sub(r"(dependencies:\s*\n)", r"\1  flutter_localizations:\n    sdk: flutter\n", content, count=1)
+            changed = True
+
+    # Ensure generate: true is present under flutter:
+    if "generate: true" not in content and "flutter:" in content:
+        content = re.sub(r"(flutter:\s*\n)", r"\1  generate: true\n", content, count=1)
+        changed = True
+
+    if changed:
+        with open(pubspec_path, "w", encoding="utf-8") as f:
+            f.write(content)
+        print("✅ Updated pubspec.yaml with localization configuration")
+
+    # Ensure l10n.yaml exists
+    l10n_yaml = project_root / "l10n.yaml"
+    if not l10n_yaml.exists():
+        l10n_content = (
+            "arb-dir: lib/core/localization/l10n\n"
+            "template-arb-file: app_en.arb\n"
+            "output-localization-file: app_localizations.dart\n"
+        )
+        with open(l10n_yaml, "w", encoding="utf-8") as f:
+            f.write(l10n_content)
+        print("✅ Created standard l10n.yaml configuration")
 
 def add_json_key(json_dir, key, en_text, ar_text):
     en_file = Path(json_dir) / "en.json"
