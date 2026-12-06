@@ -25,6 +25,7 @@ Core Commands:
   cloud / register [options]           Provision Firebase, Apple App Store, and Google Play Console
   permissions [MODULES]                Configure Android & iOS permissions (media, location, notifications)
   signing                              Configure Android keystore and release signing
+  secrets <encrypt|decrypt|status>     Encrypt or decrypt preset signing & credential vault
   icons-splash                         Configure launcher icons & native splash for all flavors
   l10n <SUBCOMMAND>                    Sync and update ARB / JSON / Slang translations
   fonts [options]                      Setup, match, or provision fonts (cairo, inter, custom)
@@ -88,6 +89,9 @@ case "$cmd" in
     ;;
   signing)
     python3 "$TOOLKIT_DIR/bin/setup/setup_signing.py" "$@"
+    ;;
+  secrets)
+    python3 "$TOOLKIT_DIR/bin/setup/secrets_vault.py" "$@"
     ;;
   permissions)
     python3 "$TOOLKIT_DIR/bin/setup/setup_permissions.py" "$@"

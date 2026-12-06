@@ -2,3 +2,10 @@
 __pycache__/
 *.pyc
 project_profile.yaml
+
+# Unencrypted Signing & Credential Secrets (managed via `toolkit secrets encrypt/decrypt`)
+templates/signing/**/*.jks
+templates/signing/**/*.keystore
+templates/signing/**/*.p8
+templates/signing/**/key.properties
+templates/signing/**/*credentials*.json

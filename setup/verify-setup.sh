@@ -28,7 +28,7 @@ for preset in enterprise_clean_bloc modern_modular_riverpod lean_mvp moltaqa; do
 done
 
 # 2. Check Core Bin Executables
-for b in toolkit check-profile plan-splitter l10n-sync.py toolkit-context.py wizard/init_profile.py scaffolder/add_blueprint.py qa/qa_engine.py deps/sync_packages.py flavors/setup_flavors.py setup/setup_signing.py setup/setup_icons_splash.py setup/setup_permissions.py setup/setup_network.py setup/setup_updater.py setup/setup_cloud.py git-worktree git-hooks adr; do
+for b in toolkit check-profile plan-splitter l10n-sync.py toolkit-context.py wizard/init_profile.py scaffolder/add_blueprint.py qa/qa_engine.py deps/sync_packages.py flavors/setup_flavors.py setup/setup_signing.py setup/secrets_vault.py setup/setup_icons_splash.py setup/setup_permissions.py setup/setup_network.py setup/setup_updater.py setup/setup_cloud.py git-worktree git-hooks adr; do
   if [ -x "$TOOLKIT_DIR/bin/$b" ]; then
     echo "✅ Executable tool verified: bin/$b"
   else
@@ -47,7 +47,9 @@ fi
 
 # Check Moltaqa Enterprise Signing & Apple APNs Assets
 if [ -f "$TOOLKIT_DIR/templates/signing/moltaqa/key.properties" ] && [ -f "$TOOLKIT_DIR/templates/signing/moltaqa/upload-keystore.jks" ] && [ -f "$TOOLKIT_DIR/templates/signing/moltaqa/apple/AuthKey_4A9WV94BJ9.p8" ]; then
-  echo "✅ Moltaqa enterprise signing (Keystore & Apple APNs) verified"
+  echo "✅ Moltaqa enterprise signing (Keystore & Apple APNs) verified (unlocked)"
+elif [ -f "$TOOLKIT_DIR/templates/signing/moltaqa.enc" ]; then
+  echo "✅ Moltaqa enterprise signing vault verified (locked: templates/signing/moltaqa.enc)"
 else
   echo "⚠️ Moltaqa enterprise signing assets incomplete"
   WARNINGS=$((WARNINGS + 1))

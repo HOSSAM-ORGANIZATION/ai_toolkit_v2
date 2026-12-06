@@ -62,17 +62,27 @@ def setup_signing(target_dir=".", use_moltaqa=False, enable_proguard=True):
 
     is_moltaqa = use_moltaqa or detect_moltaqa_context(target_path)
     moltaqa_template_dir = TOOLKIT_ROOT / "templates" / "signing" / "moltaqa"
+    moltaqa_vault_file = TOOLKIT_ROOT / "templates" / "signing" / "moltaqa.enc"
 
     # 1. Install Keystore & key.properties
-    if is_moltaqa and moltaqa_template_dir.exists():
+    if is_moltaqa and (moltaqa_template_dir.exists() or moltaqa_vault_file.exists()):
         print("   🏢 Detected Moltaqa Enterprise Environment / Standard Keystore")
         moltaqa_key_prop = moltaqa_template_dir / "key.properties"
+        moltaqa_keystore = moltaqa_template_dir / "upload-keystore.jks"
+        if (not moltaqa_key_prop.exists() or not moltaqa_keystore.exists()) and moltaqa_vault_file.exists():
+            print("   🔒 Moltaqa signing vault is locked. Attempting to decrypt...")
+            try:
+                from secrets_vault import decrypt_vault
+                if not decrypt_vault("moltaqa"):
+                    print("   ⚠️  Could not decrypt Moltaqa vault. Run: ./bin/toolkit secrets decrypt")
+            except Exception as exc:
+                print(f"   ⚠️  Vault decryption skipped ({exc}). Run: ./bin/toolkit secrets decrypt")
+
         target_key_prop = android_dir / "key.properties"
         if moltaqa_key_prop.exists():
             shutil.copy2(moltaqa_key_prop, target_key_prop)
             print("   ✅ Installed Moltaqa standard: android/key.properties")
 
-        moltaqa_keystore = moltaqa_template_dir / "upload-keystore.jks"
         target_keystore = app_dir / "upload-keystore.jks"
         if moltaqa_keystore.exists():
             shutil.copy2(moltaqa_keystore, target_keystore)
